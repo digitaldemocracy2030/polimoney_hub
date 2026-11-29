@@ -119,7 +119,7 @@ FastAPIにより自動生成されるAPIドキュメント：
 | `POST /api/v1/politician-elections`                 | 政治家 ↔ 選挙の紐付けを取得・作成（本人確認済みの政治家本人のみ）                          |
 | `POST /api/v1/politician-organizations/resolve`     | 政治団体の代表者の紐付けを引く（作成はしない）                                              |
 | `POST /api/v1/sync/*`, `GET /api/v1/sync/status`    | Ledger → Hub の公開データ同期                                                               |
-| `POST /api/v1/politician-verifications` ほか、`/api/v1/organization-manager-verifications/*` | 政治家・政治団体の管理者の本人確認（申請・確認コード・DNS） |
+| `POST /api/v1/politician-verifications` ほか、`/api/v1/organization-manager-verifications/*` | 政治家・政治団体の管理者の本人確認（申請・確認コード・DNS）。公式メールが lg.jp か例外アドレスならメール認証、それ以外は DNS TXT 認証 |
 | `POST /api/v1/election-requests`, `POST /api/v1/organization-requests` | 選挙・政治団体の登録申請（同じ申請者の同じ申請は、審査中は 1 件まで。重複は 409） |
 | `POST /api/v1/unlock-requests`                      | 年度のロック解除の申請（同じ台帳・年度の申請中は 1 件まで。重複は 409）                      |
 | `GET /api/v1/unlock-requests/check/{ledger_id}[?fiscal_year=]` | ロック解除の状態（承認済みで期限内なら `is_unlocked: true`、申請中の申請）       |
@@ -140,8 +140,13 @@ FastAPIにより自動生成されるAPIドキュメント：
 | `POST /api/admin/organization-requests/{id}/approve` | 政治団体を作って承認（body の `organization_id` を指定すると既存の団体に紐付ける） |
 | `POST /api/admin/unlock-requests/{id}/approve` | ロック解除を承認（body の `unlock_hours` の間解除。既定 168 時間、最大 720 時間） |
 | `POST /api/admin/{election-requests,organization-requests,unlock-requests}/{id}/reject` | 却下（body の `rejection_reason` は必須） |
+| `GET /api/admin/email-verification-exceptions` | 本人確認のメール認証の例外アドレスの一覧 |
+| `POST /api/admin/email-verification-exceptions` | 例外アドレスの登録（body の `email` と `note`（理由）は必須。同じアドレスは 409。**super_admin のみ**） |
+| `DELETE /api/admin/email-verification-exceptions/{id}` | 例外アドレスの削除（**super_admin のみ**。手続き中の申請はそのまま） |
 
 選挙・政治団体の承認は DB の関数（`db/migrate-request-review.sql`）で、マスタの行の作成と申請の更新を 1 つのトランザクションで行う。
+
+例外アドレス（`email_verification_exceptions`、`db/migrate-email-verification-exceptions.sql`）に登録したアドレスは、ドメインに関係なく本人確認がメール認証になる（運営者が本人確認の流れを確かめるためのアドレスなど）。例外で始まった申請は `is_email_exception = true` になり、審査の画面に「例外アドレス」と表示される。承認には通常どおり審査が要る。アドレスは公開のリポジトリに書かず、管理 API か DB で登録する。
 
 ## テスト実行
 

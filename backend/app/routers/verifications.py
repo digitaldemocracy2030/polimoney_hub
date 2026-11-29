@@ -5,6 +5,8 @@
 
 - 申請の操作には申請者本人の ledger_user_id が必要（違えば 404）
 - DEV キーの申請はテストデータ（is_test = true）として扱う。確認コードはメールで送らず応答に含める
+- 認証方式は公式メールで決める: lg.jp と例外アドレス（email_verification_exceptions）はメール認証、
+  それ以外は DNS TXT 認証（フリーメールは不可）
 """
 
 from dataclasses import dataclass
@@ -38,6 +40,7 @@ from app.services.verification import (
     hash_code,
     is_free_mail,
     is_lg_jp,
+    normalize_email,
     parse_timestamp,
     public_view,
     utc_now,
@@ -77,13 +80,33 @@ def _bad_request(message: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
 
 
-def _common_fields(body, caller: LedgerApiCaller) -> dict:
-    """申請の共通の列（メールのドメインから認証方式を決める）"""
+EMAIL_EXCEPTIONS = "email_verification_exceptions"
+
+
+def _is_email_exception(supabase: Client, email: str) -> bool:
+    """メール認証の例外アドレスとして登録されているか"""
+    try:
+        rows = (
+            supabase.table(EMAIL_EXCEPTIONS)
+            .select("id")
+            .eq("email", normalize_email(email))
+            .limit(1)
+            .execute()
+            .data
+        )
+    except Exception as e:
+        raise _server_error("申請の確認に失敗しました", e) from e
+    return bool(rows)
+
+
+def _common_fields(body, caller: LedgerApiCaller, supabase: Client) -> dict:
+    """申請の共通の列（公式メールから認証方式を決める）"""
     domain = email_domain(body.official_email)
     if not domain:
         raise _bad_request("公式メールアドレスの形式が正しくありません")
     lg = is_lg_jp(domain)
-    if not lg and is_free_mail(domain):
+    exception = not lg and _is_email_exception(supabase, body.official_email)
+    if not lg and not exception and is_free_mail(domain):
         raise _bad_request(
             "フリーメールアドレスは使用できません。公式ドメインのメールアドレスを入力してください"
         )
@@ -93,7 +116,7 @@ def _common_fields(body, caller: LedgerApiCaller) -> dict:
     if body.request_type == "domain_change" and not body.previous_domain:
         raise _bad_request("ドメイン変更の申請には変更前のドメインが必要です")
 
-    method = "email" if lg else "dns_txt"
+    method = "email" if lg or exception else "dns_txt"
     return {
         "ledger_user_id": str(body.ledger_user_id),
         "ledger_user_email": body.ledger_user_email,
@@ -103,6 +126,7 @@ def _common_fields(body, caller: LedgerApiCaller) -> dict:
         "previous_domain": body.previous_domain,
         "verification_method": method,
         "is_lg_domain": lg,
+        "is_email_exception": exception,
         "dns_txt_token": generate_dns_token() if method == "dns_txt" else None,
         "status": "pending",
         "is_test": caller.is_test_key,
@@ -421,7 +445,7 @@ def create_politician_verification(
     if not body.candidate_registration_info and not body.political_fund_report_info:
         raise _bad_request("立候補届出情報または政治資金収支報告書情報のいずれかを入力してください")
 
-    record = _common_fields(body, caller)
+    record = _common_fields(body, caller, supabase)
     _ensure_no_active(supabase, POLITICIAN, [("ledger_user_id", record["ledger_user_id"])], caller)
     record.update(
         {
@@ -490,7 +514,7 @@ def create_organization_manager_verification(
     caller: LedgerApiCaller = Depends(require_ledger_api_key),
 ):
     """政治団体の管理者の本人確認を申請する（同じ団体について手続き中の申請は 1 件まで）"""
-    record = _common_fields(body, caller)
+    record = _common_fields(body, caller, supabase)
 
     organization_id = str(body.organization_id) if body.organization_id else None
     if organization_id:

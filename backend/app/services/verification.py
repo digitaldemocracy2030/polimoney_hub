@@ -3,6 +3,7 @@
 流れ:
   1. Ledger から申請（status: pending）
      - 公式メールのドメインが lg.jp なら メール認証、それ以外は DNS TXT 認証
+     - 例外アドレス（email_verification_exceptions）はドメインに関係なくメール認証
   2. メール認証: 確認コードを送信（email_sent）→ コードを入力（email_verified）
      DNS 認証:   ドメインに TXT レコード「polimoney-verify=<トークン>」を設定 → 確認（dns_verified）
   3. Hub の管理者が審査して承認（approved）または却下（rejected）
@@ -66,6 +67,11 @@ def email_domain(email: str) -> Optional[str]:
     """メールアドレスのドメイン（小文字）。形式が正しくなければ None"""
     match = _EMAIL.match(email.strip())
     return match.group(1).lower() if match else None
+
+
+def normalize_email(email: str) -> str:
+    """例外アドレスの登録・照合に使う形（前後の空白を除いて小文字）"""
+    return email.strip().lower()
 
 
 def is_lg_jp(domain: str) -> bool:
