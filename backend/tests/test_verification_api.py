@@ -55,6 +55,10 @@ class FakeQuery:
         self.op, self.payload = "update", payload
         return self
 
+    def delete(self):
+        self.op = "delete"
+        return self
+
     def upsert(self, payload, on_conflict=None):
         self.op, self.payload, self.on_conflict = "upsert", payload, on_conflict
         return self
@@ -110,6 +114,9 @@ class FakeQuery:
             rows.append(row)
             return SimpleNamespace(data=[dict(row)])
         matched = [r for r in rows if all(f(r) for f in self.filters)]
+        if self.op == "delete":
+            self.db.rows[self.table] = [r for r in rows if r not in matched]
+            return SimpleNamespace(data=[dict(r) for r in matched])
         if self.op == "update":
             for row in matched:
                 row.update(self.payload)

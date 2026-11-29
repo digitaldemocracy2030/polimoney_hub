@@ -9,6 +9,7 @@ from app.config import settings
 from app.core.admin_auth import require_admin_user
 from app.core.api_key import require_ledger_api_key
 from app.routers import (
+    admin_email_exceptions,
     admin_ledger_requests,
     admin_verifications,
     election_funds,
@@ -259,6 +260,12 @@ app.include_router(
 )
 app.include_router(
     admin_ledger_requests.router,
+    prefix="/api/admin",
+    tags=["admin"],
+    dependencies=[Depends(require_admin_user)],
+)
+app.include_router(
+    admin_email_exceptions.router,
     prefix="/api/admin",
     tags=["admin"],
     dependencies=[Depends(require_admin_user)],

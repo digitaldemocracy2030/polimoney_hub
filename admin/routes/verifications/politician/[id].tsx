@@ -28,6 +28,7 @@ interface PoliticianVerification {
   previous_domain: string | null;
   verification_method: string;
   is_lg_domain: boolean;
+  is_email_exception: boolean;
   dns_txt_token: string | null;
   candidate_registration_info: CandidateRegistrationInfo | null;
   political_fund_report_info: PoliticalFundReportInfo | null;
@@ -218,6 +219,9 @@ export default function PoliticianVerificationDetail({ data }: PageProps<PageDat
                 {verification.is_lg_domain && (
                   <span class="badge badge-primary badge-lg">lg.jp</span>
                 )}
+                {verification.is_email_exception && (
+                  <span class="badge badge-warning badge-lg">例外アドレス</span>
+                )}
               </h2>
               <div class="flex gap-2 flex-wrap">
                 <span class={`badge ${statusLabels[verification.status]?.class || "badge-ghost"}`}>
@@ -355,6 +359,14 @@ export default function PoliticianVerificationDetail({ data }: PageProps<PageDat
                 {verification.is_lg_domain && (
                   <div class="alert alert-info mt-2">
                     <span>🏛️ lg.jpドメインからの申請のため、自治体の公式メールアドレスです。</span>
+                  </div>
+                )}
+                {verification.is_email_exception && (
+                  <div class="alert alert-warning mt-2">
+                    <span>
+                      ⚠️ 例外アドレス（運営者が登録したアドレス）のため、lg.jp
+                      以外でもメール認証になった申請です。公式のアドレスであることは確かめられていません。
+                    </span>
                   </div>
                 )}
                 <form method="POST">

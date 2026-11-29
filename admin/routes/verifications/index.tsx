@@ -15,6 +15,7 @@ interface PoliticianVerification {
   previous_domain: string | null;
   verification_method: string;
   is_lg_domain: boolean;
+  is_email_exception: boolean;
   created_at: string;
 }
 
@@ -30,6 +31,7 @@ interface OrganizationManagerVerification {
   previous_domain: string | null;
   verification_method: string;
   is_lg_domain: boolean;
+  is_email_exception: boolean;
   created_at: string;
 }
 
@@ -228,6 +230,9 @@ export default function VerificationsPage({ data }: PageProps<PageData>) {
                             {v.is_lg_domain && (
                               <span class="badge badge-primary">lg.jp</span>
                             )}
+                            {v.is_email_exception && (
+                              <span class="badge badge-warning">例外アドレス</span>
+                            )}
                             <span class={`badge ${statusLabels[v.status]?.class || "badge-ghost"}`}>
                               {statusLabels[v.status]?.label || v.status}
                             </span>
@@ -294,6 +299,9 @@ export default function VerificationsPage({ data }: PageProps<PageData>) {
                             {v.organization_name}
                             {v.is_lg_domain && (
                               <span class="badge badge-primary">lg.jp</span>
+                            )}
+                            {v.is_email_exception && (
+                              <span class="badge badge-warning">例外アドレス</span>
                             )}
                             <span class={`badge ${statusLabels[v.status]?.class || "badge-ghost"}`}>
                               {statusLabels[v.status]?.label || v.status}
