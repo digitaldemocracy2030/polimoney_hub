@@ -15,10 +15,11 @@ class EmailExceptionCreate(BaseModel):
     @field_validator("email")
     @classmethod
     def _valid_email(cls, value: str) -> str:
-        """形式を確かめ、照合に使う形（小文字）にする"""
-        if not email_domain(value):
-            raise ValueError("メールアドレスの形式が正しくありません")
-        return normalize_email(value)
+        """形式を確かめ、照合に使う形（小文字）にする。ASCII 以外の文字は受け付けない"""
+        normalized = normalize_email(value)
+        if normalized is None or not email_domain(normalized):
+            raise ValueError("メールアドレスの形式が正しくありません（半角英数字と記号だけ）")
+        return normalized
 
     @field_validator("note")
     @classmethod

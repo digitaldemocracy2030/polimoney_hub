@@ -75,6 +75,34 @@ def test_exception_allows_free_mail_address(client):
     assert res.json()["data"]["verification_method"] == "email"
 
 
+def test_unicode_case_folding_does_not_match_exception(client):
+    # ケルビン記号（U+212A）は lower() で k になるが、例外とは別の宛先なので一致させない
+    use(FakeDB(**{EXCEPTIONS: [{**EXCEPTION_ROW, "email": "kop@example.org"}]}))
+    res = client.post(
+        "/api/v1/politician-verifications",
+        json=politician_body(official_email="\u212aop@example.org"),
+        headers=PROD,
+    )
+    assert res.status_code == 201
+    assert res.json()["data"]["verification_method"] == "dns_txt"
+    assert res.json()["data"]["is_email_exception"] is False
+
+
+def test_exception_lookup_failure_is_500(client):
+    db = use(FakeDB())
+
+    def broken_table(name):
+        raise Exception("db down")
+
+    db.table = broken_table
+    res = client.post(
+        "/api/v1/politician-verifications",
+        json=politician_body(official_email="someone@example.org"),
+        headers=PROD,
+    )
+    assert res.status_code == 500
+
+
 def test_lg_jp_is_not_marked_as_exception(client):
     use(FakeDB())
     res = client.post("/api/v1/politician-verifications", json=politician_body(), headers=PROD)
@@ -147,6 +175,8 @@ def test_super_admin_creates_normalized(client):
     "body",
     [
         {"email": "not-an-email", "note": "確認用"},
+        {"email": "\u212aop@example.org", "note": "確認用"},
+        {"email": "a\u0000b@example.org", "note": "確認用"},
         {"email": "a@example.org", "note": "   "},
         {"email": "a@example.org"},
     ],

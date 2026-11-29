@@ -69,9 +69,17 @@ def email_domain(email: str) -> Optional[str]:
     return match.group(1).lower() if match else None
 
 
-def normalize_email(email: str) -> str:
-    """例外アドレスの登録・照合に使う形（前後の空白を除いて小文字）"""
-    return email.strip().lower()
+def normalize_email(email: str) -> Optional[str]:
+    """例外アドレスの登録・照合に使う形（前後の空白を除いて小文字）。
+
+    ASCII の印字可能文字だけのアドレスに限る（それ以外は None）。
+    Unicode の大文字小文字変換（例: ケルビン記号 K → k）で、登録したものと別の宛先が
+    一致しないようにするため。PostgreSQL の lower() と結果が食い違わないようにするためでもある
+    """
+    value = email.strip()
+    if not value or not all(33 <= ord(c) <= 126 for c in value):
+        return None
+    return value.lower()
 
 
 def is_lg_jp(domain: str) -> bool:

@@ -84,12 +84,15 @@ EMAIL_EXCEPTIONS = "email_verification_exceptions"
 
 
 def _is_email_exception(supabase: Client, email: str) -> bool:
-    """メール認証の例外アドレスとして登録されているか"""
+    """メール認証の例外アドレスとして登録されているか（ASCII 以外を含むアドレスは対象外）"""
+    normalized = normalize_email(email)
+    if normalized is None:
+        return False
     try:
         rows = (
             supabase.table(EMAIL_EXCEPTIONS)
             .select("id")
-            .eq("email", normalize_email(email))
+            .eq("email", normalized)
             .limit(1)
             .execute()
             .data
