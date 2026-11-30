@@ -119,6 +119,7 @@ FastAPIにより自動生成されるAPIドキュメント：
 | `POST /api/v1/politician-elections`                 | 政治家 ↔ 選挙の紐付けを取得・作成（本人確認済みの政治家本人のみ）                          |
 | `POST /api/v1/politician-organizations/resolve`     | 政治団体の代表者の紐付けを引く（作成はしない）                                              |
 | `POST /api/v1/sync/*`, `GET /api/v1/sync/status`    | Ledger → Hub の公開データ同期                                                               |
+| `DELETE /api/v1/sync/journals/{journal_source_id}` | Ledger で削除した仕訳を公開データから消す（無ければ何もしない。DEV キーはテストデータだけ） |
 | `POST /api/v1/politician-verifications` ほか、`/api/v1/organization-manager-verifications/*` | 政治家・政治団体の管理者の本人確認（申請・確認コード・DNS） |
 | `POST /api/v1/election-requests`, `POST /api/v1/organization-requests` | 選挙・政治団体の登録申請（同じ申請者の同じ申請は、審査中は 1 件まで。重複は 409） |
 | `POST /api/v1/unlock-requests`                      | 年度のロック解除の申請（同じ台帳・年度の申請中は 1 件まで。重複は 409）                      |

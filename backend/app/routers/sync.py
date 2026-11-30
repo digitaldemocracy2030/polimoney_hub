@@ -350,6 +350,51 @@ async def sync_journals(
     return {"data": result.model_dump()}
 
 
+class DeleteJournalResult(BaseModel):
+    """仕訳の公開データの削除結果"""
+
+    deleted: bool
+
+
+@router.delete(
+    "/sync/journals/{journal_source_id}",
+    response_model=dict,
+)
+def delete_journal(
+    journal_source_id: str,
+    supabase: Client = Depends(get_admin_supabase_client_dep),
+    caller: LedgerApiCaller = Depends(require_ledger_api_key),
+):
+    """Ledger で削除した仕訳を、公開データから消す
+
+    journal_source_id（Ledger の journals.id）で探す。無ければ何もしない
+    （下書きのまま消した仕訳など、同期していない仕訳も Ledger は呼ぶため）。
+    DEV キーはテストデータ（is_test）の仕訳だけを消せる。
+    """
+    existing = (
+        supabase.table("public_journals")
+        .select("id, is_test")
+        .eq("journal_source_id", journal_source_id)
+        .maybe_single()
+        .execute()
+    )
+    if not existing or not existing.data:
+        return {"data": DeleteJournalResult(deleted=False).model_dump()}
+
+    if caller.is_test_key and not existing.data.get("is_test"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="テスト用のキーでは本番データの仕訳を削除できません",
+        )
+
+    query = supabase.table("public_journals").delete().eq("id", existing.data["id"])
+    if caller.is_test_key:
+        # 確認してから消すまでの間に本番の同期で is_test が変わっても、本番データは消さない
+        query = query.eq("is_test", True)
+    result = query.execute()
+    return {"data": DeleteJournalResult(deleted=bool(result.data)).model_dump()}
+
+
 # ============================================
 # Ledger 同期
 # ============================================

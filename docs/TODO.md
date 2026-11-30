@@ -135,8 +135,7 @@ const ACCOUNT_CODE_TO_CATEGORY: Record<string, string> = {
 | POST   | `/api/v1/organization-requests`       | 団体登録リクエスト       |
 | POST   | `/api/v1/sync/journals`               | 仕訳データ同期           |
 | POST   | `/api/v1/sync/ledger`                 | 台帳データ同期           |
-| DELETE | `/api/v1/sync/journals/:id`           | 仕訳削除                 |
-| POST   | `/api/v1/sync/journals/batch-delete`  | 仕訳一括削除             |
+| DELETE | `/api/v1/sync/journals/:journal_source_id` | 仕訳の公開データ削除 |
 | GET    | `/api/v1/sync/status`                 | 同期ステータス確認       |
 | POST   | `/api/v1/unlock-requests`             | ロック解除リクエスト作成 |
 | GET    | `/api/v1/unlock-requests/check/:id`   | 解除状態確認             |
