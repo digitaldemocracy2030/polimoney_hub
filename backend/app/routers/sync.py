@@ -387,10 +387,12 @@ def delete_journal(
             detail="テスト用のキーでは本番データの仕訳を削除できません",
         )
 
-    supabase.table("public_journals").delete().eq(
-        "id", existing.data["id"]
-    ).execute()
-    return {"data": DeleteJournalResult(deleted=True).model_dump()}
+    query = supabase.table("public_journals").delete().eq("id", existing.data["id"])
+    if caller.is_test_key:
+        # 確認してから消すまでの間に本番の同期で is_test が変わっても、本番データは消さない
+        query = query.eq("is_test", True)
+    result = query.execute()
+    return {"data": DeleteJournalResult(deleted=bool(result.data)).model_dump()}
 
 
 # ============================================
